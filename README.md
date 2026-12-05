@@ -56,7 +56,7 @@ plus au départ de l'employé, et aucune vue d'ensemble de ce qui reste à faire
 ## Choix d'architecture
 
 - **Contrôle d'accès par rôle au niveau de l'API.** Chaque procédure tRPC est enveloppée dans un middleware de rôle (`hrProcedure`, `technicianProcedure`…), avec des permissions ajustables par utilisateur. L'interface masque ce qu'un rôle ne peut pas faire, mais c'est l'API qui fait foi.
-- **Isolation des données par client.** Une base de données par entreprise cliente, plutôt qu'un schéma partagé : aucune fuite possible entre clients, et un déploiement sur les serveurs du client reste possible.
+- **Une instance par client.** Chaque entreprise cliente a son propre déploiement et sa propre base de données plutôt qu'un schéma partagé : pas de fuite possible entre clients, et l'installation sur les serveurs du client reste possible. Un identifiant de locataire (`tenantId`) est déjà présent sur les comptes et les données de configuration, en préparation d'une version mutualisée.
 - **Mises à jour optimistes.** Cocher une tâche met l'interface à jour immédiatement ; l'état est corrigé si le serveur refuse.
 - **Événements → notifications.** Les actions métier passent par un répartiteur central qui décide des courriels à envoyer, ce qui garde les routeurs simples et testables.
 - **Questionnaires par lien signé.** Le gestionnaire n'a pas besoin de compte : il reçoit un lien à usage unique, signé et expirant.

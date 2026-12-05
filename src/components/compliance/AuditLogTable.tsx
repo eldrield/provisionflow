@@ -40,10 +40,9 @@ export function AuditLogTable({ data }: AuditLogTableProps) {
   const getDetailsDisplay = (action: string, metadata: Record<string, unknown> | null) => {
     if (!metadata) return "—";
     
-    // For DATA_* actions, show target employee name
-    if (action.startsWith("DATA_")) {
-      return (metadata.targetEmployeeName as string) ?? "—";
-    }
+    // Actions de conformité : aucune donnée personnelle n'est conservée dans le journal
+    if (action === "DATA_ANONYMIZED") return "Données personnelles anonymisées";
+    if (action.startsWith("DATA_")) return "—";
     
     // For ASSET_* actions, show asset tag if available
     if (action.startsWith("ASSET_")) {

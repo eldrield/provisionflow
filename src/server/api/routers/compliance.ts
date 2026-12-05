@@ -42,6 +42,8 @@ export const complianceRouter = createTRPCRouter({
             employeeName: "Anonymisé",
             employeeDepartment: "N/A",
             employeeSite: "N/A",
+            // Texte libre : peut contenir des données personnelles
+            notes: null,
           },
         });
 
@@ -49,8 +51,9 @@ export const complianceRouter = createTRPCRouter({
           ctx,
           "DATA_ANONYMIZED",
           { type: "Request", id: input.requestId },
+          // Ne jamais recopier la donnée effacée dans le journal d'audit :
+          // on trace QUI a anonymisé QUOI et QUAND, pas le nom de la personne.
           {
-            targetEmployeeName: existing.employeeName,
             initiatedBy: ctx.session.user.id,
             timestamp: new Date().toISOString(),
           },

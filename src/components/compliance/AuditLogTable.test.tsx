@@ -26,7 +26,7 @@ const mockData = [
     targetType: "Request",
     targetId: "clrequest111111111111111111",
     metadata: {
-      targetEmployeeName: "John Doe",
+      initiatedBy: "cluser1111111111111111111",
     },
   },
   {
@@ -91,8 +91,9 @@ describe("AuditLogTable", () => {
   it("displays metadata details correctly", () => {
     render(<AuditLogTable data={mockData} />);
     
-    // DATA_* action should show target employee name
-    expect(screen.getByText("John Doe")).toBeInTheDocument();
+    // L'anonymisation ne révèle jamais le nom de la personne dans le journal
+    expect(screen.getByText("Données personnelles anonymisées")).toBeInTheDocument();
+    expect(screen.queryByText("John Doe")).not.toBeInTheDocument();
     
     // ASSET_* action should show asset tag
     expect(screen.getByText("LAPTOP-001")).toBeInTheDocument();
