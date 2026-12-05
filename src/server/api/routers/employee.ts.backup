@@ -1,0 +1,77 @@
+import { createTRPCRouter } from "~/server/api/trpc";
+import { technicianProcedure, supervisorProcedure } from "~/lib/auth/rbac";
+import { EmployeeAssetType, AssetStatus } from "~/server/db";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { logAction } from "~/lib/audit/logger";
+
+export const employeeRouter = createTRPCRouter({
+  getAll: technicianProcedure
+    .query(async ({ ctx }) => {
+      return await ctx.prisma.employee.findMany({
+        where: { 
+          tenantId: ctx.session.user.tenantId,
+          isActive: true
+        },
+        include: {
+          department: { 
+            select: { 
+              id: true, 
+              name: true 
+            } 
+          },
+          employeeAssets: { 
+            include: { 
+              asset: { 
+                select: { 
+                  id: true, 
+                  tag: true, 
+                  make: true, 
+                  model: true, 
+                  status: true 
+                } 
+              } 
+            } 
+          }
+        },
+        orderBy: [
+          { lastName: "asc" }, 
+          { firstName: "asc" }
+        ]
+      });
+    }),
+
+  getById: technicianProcedure
+    .input(z.object({ id: z.string().cuid() }))
+    .query(async ({ ctx, input }) => {
+      const employee = await ctx.prisma.employee.findFirst({
+        where: { 
+          id: input.id, 
+          tenantId: ctx.session.user.tenantId 
+        },
+        include: {
+          department: { 
+            select: { 
+              id: true, 
+              name: true 
+            } 
+          },
+          employeeAssets: { 
+            include: { 
+              asset: true 
+            } 
+          }
+        }
+      });
+
+      if (!employee) {
+        throw new TRPCError({ 
+          code: "NOT_FOUND", 
+          message: "Employé non trouvé." 
+        });
+      }
+
+      return employee;
+    }),
+
+});

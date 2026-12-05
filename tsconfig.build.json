@@ -1,0 +1,13 @@
+{
+  // Vérification de types utilisée par `next build` et `pnpm typecheck` :
+  // code de l'application uniquement. Les tests sont exécutés par Vitest.
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "generated",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/test/**",
+    "vitest.config.ts"
+  ]
+}

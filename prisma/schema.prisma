@@ -1,0 +1,645 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    output   = "../generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
+    // Further reading:
+    // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
+    // https://www.prisma.io/docs/reference/api-reference/prisma-schema-reference#string
+    url      = env("DATABASE_URL")
+}
+
+enum Role {
+    ADMIN
+    SUPERVISOR
+    TECHNICIAN
+    HR
+    MANAGER
+}
+
+enum Section {
+    REQUESTS
+    INVENTORY
+    DASHBOARD
+    ADMIN
+    COMPLIANCE
+}
+
+enum RequestType {
+    ONBOARDING
+    DEPARTURE
+}
+
+enum RequestStatus {
+    PENDING
+    IN_PROGRESS
+    COMPLETE
+    OVERDUE
+    BLOCKED
+}
+
+enum Priority {
+    URGENT
+    STANDARD
+    LOW
+}
+
+enum TaskStatus {
+    PENDING
+    COMPLETE
+}
+
+enum AssetStatus {
+    AVAILABLE
+    ASSIGNED
+    IN_REPAIR
+    RETIRED
+    UNRESOLVED
+}
+
+enum EmployeeAssetType {
+    LAPTOP
+    PHONE
+    TABLET
+    OTHER
+}
+
+enum UnresolvedAssetStatus {
+    OPEN
+    RESOLVED
+    DISMISSED
+}
+
+model UserAccount {
+    id            String           @id @default(cuid())
+    username      String           @unique
+    passwordHash  String
+    role          Role             @default(TECHNICIAN)
+    tenantId      String
+    isBackupAdmin Boolean          @default(false)
+    isActive      Boolean          @default(true)
+    email         String?
+    department    String?
+    lastLoginAt   DateTime?
+    createdAt     DateTime         @default(now())
+    updatedAt     DateTime         @updatedAt
+    permissions   UserPermission[]
+    createdRequests   Request[]    @relation("createdRequests")
+    assignedRequests  Request[]    @relation("assignedRequests")
+    completedTasks    TaskItem[]   @relation("completedTasks")
+    assignedAssets    Asset[]       @relation("assignedAssets")
+    performedAssetActions AssetHistory[] @relation("performedAssetActions")
+    assignedLicenses  SoftwareLicense[] @relation("assignedLicenses")
+    reportedUnresolvedAssets UnresolvedAsset[] @relation("reportedUnresolvedAssets")
+    performedAuditLogs AuditLog[] @relation("performedAuditLogs")
+    managedDepartments Department[] @relation("managedDepartments")
+    createdCatalogItems CatalogItem[] @relation("createdCatalogItems")
+    createdFormTemplates  FormTemplate[]      @relation("createdFormTemplates")
+    createdForms          Form[]              @relation("createdForms")
+    formResponses         FormResponse[]      @relation("respondedFormResponses")
+    activityLogs          RequestActivityLog[] @relation("performedActivityLogs")
+
+    @@index([tenantId])
+}
+
+model AuditLog {
+    id            String   @id @default(cuid())
+    tenantId      String
+    action        String
+    performedById String
+    targetType    String
+    targetId      String
+    metadata      Json?
+    createdAt     DateTime @default(now())
+
+    performedBy UserAccount @relation("performedAuditLogs", fields: [performedById], references: [id])
+
+    @@index([tenantId])
+    @@index([performedById])
+    @@index([createdAt])
+    @@index([action])
+}
+
+model UserPermission {
+    id          String      @id @default(cuid())
+    userId      String
+    section     Section
+    canAccess   Boolean
+    grantedBy   String
+    grantedAt   DateTime    @default(now())
+
+    userAccount UserAccount @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, section])
+    @@index([userId])
+}
+
+model Request {
+    id                   String        @id @default(cuid())
+    type                 RequestType
+    status               RequestStatus @default(PENDING)
+    priority             Priority      @default(STANDARD)
+    employeeName         String
+    employeeDepartment   String
+    employeeSite         String
+    dueDate              DateTime?
+    notes                String?
+    expectedDeliveryDate DateTime?
+    departmentId         String?
+    formId               String?
+    createdById          String
+    assignedTechnicianId String?
+    createdAt            DateTime      @default(now())
+    updatedAt            DateTime      @updatedAt
+
+    createdBy          UserAccount  @relation("createdRequests", fields: [createdById], references: [id])
+    assignedTechnician UserAccount? @relation("assignedRequests", fields: [assignedTechnicianId], references: [id])
+    department         Department? @relation("requestDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+    form               Form?       @relation("requestForm", fields: [formId], references: [id], onDelete: SetNull)
+    tasks              TaskItem[]
+    questionnaireTokens QuestionnaireToken[]
+    reminderLogs       ReminderLog[]
+    formResponses FormResponse[]      @relation("requestFormResponses")
+    activityLogs  RequestActivityLog[] @relation("requestActivityLogs")
+
+    @@index([createdById])
+    @@index([assignedTechnicianId])
+    @@index([status])
+    @@index([createdAt])
+    @@index([status, createdAt])
+    @@index([status, dueDate])
+    @@index([employeeDepartment])
+    @@index([departmentId])
+    @@index([formId])
+}
+
+model TaskItem {
+    id          String     @id @default(cuid())
+    requestId   String
+    title       String
+    description String?
+    order       Int
+    status      TaskStatus @default(PENDING)
+    completedAt DateTime?
+    completedById String?
+    createdAt   DateTime   @default(now())
+    updatedAt   DateTime   @updatedAt
+
+    request     Request     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+    completedBy UserAccount? @relation("completedTasks", fields: [completedById], references: [id])
+
+    @@index([requestId])
+    @@index([requestId, order])
+}
+
+model Asset {
+    id           String      @id @default(cuid())
+    tag          String      @unique
+    type         String
+    make         String
+    model        String
+    serialNumber String?
+    status       AssetStatus @default(AVAILABLE)
+    assignedToId String?
+    site         String
+    notes        String?
+    createdAt    DateTime    @default(now())
+    updatedAt    DateTime    @updatedAt
+
+    assignedTo       UserAccount?     @relation("assignedAssets", fields: [assignedToId], references: [id], onDelete: SetNull)
+    history          AssetHistory[]
+    softwareLicenses SoftwareLicense[]
+    employeeAssets   EmployeeAsset[]
+
+    @@index([status])
+    @@index([assignedToId])
+    @@index([site])
+    @@index([tag])
+}
+
+model AssetHistory {
+    id            String      @id @default(cuid())
+    assetId       String
+    action        String
+    performedById String
+    note          String?
+    createdAt     DateTime    @default(now())
+
+    asset       Asset       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+    performedBy UserAccount @relation("performedAssetActions", fields: [performedById], references: [id])
+
+    @@index([assetId])
+    @@index([createdAt])
+}
+
+model SoftwareLicense {
+    id              String    @id @default(cuid())
+    name            String
+    licenseKey      String?
+    assignedToId    String?
+    assignedAssetId String?
+    expiresAt       DateTime?
+    createdAt       DateTime  @default(now())
+    updatedAt       DateTime  @updatedAt
+
+    assignedTo    UserAccount? @relation("assignedLicenses", fields: [assignedToId], references: [id], onDelete: SetNull)
+    assignedAsset Asset?       @relation(fields: [assignedAssetId], references: [id], onDelete: SetNull)
+
+    @@index([assignedToId])
+    @@index([assignedAssetId])
+    @@index([expiresAt])
+}
+
+model UnresolvedAsset {
+    id           String               @id @default(cuid())
+    tag          String
+    reportedById String
+    reportedAt   DateTime             @default(now())
+    status       UnresolvedAssetStatus @default(OPEN)
+
+    reportedBy UserAccount @relation("reportedUnresolvedAssets", fields: [reportedById], references: [id])
+
+    @@index([status])
+    @@index([reportedAt])
+    @@index([tag])
+}
+
+model Employee {
+    id           String    @id @default(cuid())
+    firstName    String
+    lastName     String
+    title        String?
+    email        String?
+    site         String?
+    departmentId String?
+    startDate    DateTime?
+    notes        String?
+    isActive     Boolean   @default(true)
+    tenantId     String
+    createdAt    DateTime  @default(now())
+    updatedAt    DateTime  @updatedAt
+
+    department     Department?    @relation("employeeDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+    employeeAssets EmployeeAsset[]
+
+    @@index([tenantId])
+    @@index([tenantId, isActive])
+    @@index([departmentId])
+    @@index([lastName, firstName])
+}
+
+model EmployeeAsset {
+    employeeId String
+    assetId    String
+    assetType  EmployeeAssetType
+    assignedAt DateTime          @default(now())
+
+    employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+    asset    Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+    @@id([employeeId, assetId])
+    @@index([employeeId])
+    @@index([assetId])
+}
+
+model QuestionnaireToken {
+    id         String    @id @default(cuid())
+    token      String    @unique
+    requestId  String
+    managerId  String
+    expiresAt  DateTime
+    usedAt     DateTime?
+    createdAt  DateTime  @default(now())
+
+    request    Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+    @@index([token])
+    @@index([requestId])
+}
+
+// Necessary for Next auth
+model Account {
+    id                       String  @id @default(cuid())
+    userId                   String
+    type                     String
+    provider                 String
+    providerAccountId        String
+    refresh_token            String? // @db.Text
+    access_token             String? // @db.Text
+    expires_at               Int?
+    token_type               String?
+    scope                    String?
+    id_token                 String? // @db.Text
+    session_state            String?
+    user                     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    refresh_token_expires_in Int?
+
+    @@unique([provider, providerAccountId])
+}
+
+model Session {
+    id           String   @id @default(cuid())
+    sessionToken String   @unique
+    userId       String
+    expires      DateTime
+    user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+    id            String    @id @default(cuid())
+    name          String?
+    email         String?   @unique
+    emailVerified DateTime?
+    image         String?
+    role          Role?
+    tenantId      String?
+    isBackupAdmin Boolean   @default(false)
+    accounts      Account[]
+    sessions      Session[]
+}
+
+model VerificationToken {
+    identifier String
+    token      String   @unique
+    expires    DateTime
+
+    @@unique([identifier, token])
+}
+
+model Settings {
+    id                    String   @id @default(cuid())
+    sessionTimeoutMinutes Int      @default(30)
+    reminderFrequencyDays Int      @default(1)
+    emailFrom             String?
+    createdAt             DateTime @default(now())
+    updatedAt             DateTime @updatedAt
+}
+
+model ReminderLog {
+    id        String   @id @default(cuid())
+    requestId String
+    sentAt    DateTime @default(now())
+
+    request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+    @@index([requestId])
+    @@index([sentAt])
+}
+
+model SoftwareCatalog {
+    id          String   @id @default(cuid())
+    tenantId    String
+    name        String
+    category    String
+    licenseType String?
+    isActive    Boolean  @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    @@index([tenantId])
+    @@index([isActive])
+}
+
+model EquipmentType {
+    id           String   @id @default(cuid())
+    tenantId     String
+    name         String
+    make         String?
+    model        String?
+    serialNumber String?
+    isActive     Boolean  @default(true)
+    createdAt    DateTime @default(now())
+    updatedAt    DateTime @updatedAt
+
+    @@index([tenantId])
+    @@index([isActive])
+}
+
+model Department {
+    id        String    @id @default(cuid())
+    tenantId  String
+    name      String
+    isActive  Boolean   @default(true)
+    managerId String?
+    address   String?
+    phone     String?
+    email     String?
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+
+    manager     UserAccount? @relation("managedDepartments", fields: [managerId], references: [id])
+    taskTemplates TaskTemplate[]
+    requests     Request[]   @relation("requestDepartment")
+    employees    Employee[]  @relation("employeeDepartment")
+
+    @@unique([tenantId, name])
+    @@index([tenantId])
+    @@index([isActive])
+    @@index([managerId])
+}
+
+model TaskTemplate {
+    id          String      @id @default(cuid())
+    tenantId    String
+    departmentId String
+    requestType RequestType
+    title       String
+    description String?
+    order       Int
+    createdAt   DateTime    @default(now())
+    updatedAt   DateTime    @updatedAt
+
+    department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+    @@index([tenantId])
+    @@index([departmentId, requestType])
+    @@index([order])
+}
+
+enum CatalogItemType {
+    LOGICIEL
+    EQUIPEMENT
+    TACHE_SYSTEME
+}
+
+enum FormBlockType {
+    QUESTION
+    TASK_SECTION
+    INFO_FIELD
+    SUB_TEMPLATE
+    EQUIPMENT
+}
+
+enum FormAnswerType {
+    RADIO
+    TEXT
+    AUTOCOMPLETE_EMPLOYEE
+    DROPDOWN
+    MULTISELECT
+    DATE
+}
+
+model CatalogItem {
+    id          String          @id @default(cuid())
+    name        String
+    type        CatalogItemType
+    category    String?
+    departments String[]
+    isActive    Boolean         @default(true)
+    tenantId    String
+    createdById String
+    createdAt   DateTime        @default(now())
+    updatedAt   DateTime        @updatedAt
+
+    createdBy   UserAccount     @relation("createdCatalogItems", fields: [createdById], references: [id])
+    formBlockTaskSections FormBlockTaskSection[]
+
+    @@unique([tenantId, name, type])
+    @@index([tenantId])
+    @@index([tenantId, type])
+    @@index([isActive])
+}
+
+model FormTemplate {
+    id          String   @id @default(cuid())
+    name        String
+    description String?
+    isActive    Boolean  @default(true)
+    tenantId    String
+    createdById String
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    createdBy  UserAccount  @relation("createdFormTemplates", fields: [createdById], references: [id])
+    blocks     FormBlock[]  @relation("templateBlocks")
+    subBlocks  FormBlock[]  @relation("subTemplateBlocks")
+    formOrders FormTemplateOrder[]
+
+    @@index([tenantId])
+    @@index([tenantId, isActive])
+}
+
+model Form {
+    id          String   @id @default(cuid())
+    name        String
+    description String?
+    isActive    Boolean  @default(false)
+    tenantId    String
+    createdById String
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    createdBy      UserAccount        @relation("createdForms", fields: [createdById], references: [id])
+    templateOrders FormTemplateOrder[]
+    requests       Request[]          @relation("requestForm")
+
+    @@index([tenantId])
+    @@index([tenantId, isActive])
+}
+
+model FormTemplateOrder {
+    formId     String
+    templateId String
+    order      Int
+
+    form     Form         @relation(fields: [formId], references: [id], onDelete: Cascade)
+    template FormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+    @@id([formId, templateId])
+    @@index([formId, order])
+}
+
+model FormBlock {
+    id               String        @id @default(cuid())
+    templateId       String
+    order            Int
+    type             FormBlockType
+    label            String
+    isRequired       Boolean       @default(false)
+    conditionBlockId String?
+    conditionValue   String?
+    subTemplateId    String?
+    createdAt        DateTime      @default(now())
+    updatedAt        DateTime      @updatedAt
+
+    template         FormTemplate         @relation("templateBlocks", fields: [templateId], references: [id], onDelete: Cascade)
+    subTemplate      FormTemplate?        @relation("subTemplateBlocks", fields: [subTemplateId], references: [id])
+    conditionBlock   FormBlock?           @relation("blockCondition", fields: [conditionBlockId], references: [id])
+    dependentBlocks  FormBlock[]          @relation("blockCondition")
+    question         FormBlockQuestion?
+    taskSection      FormBlockTaskSection?
+    equipmentBlock   FormBlockEquipment?
+    responses        FormResponse[]
+    activityLogs     RequestActivityLog[]
+
+    @@index([templateId, order])
+    @@index([templateId])
+}
+
+model FormBlockQuestion {
+    id          String         @id @default(cuid())
+    blockId     String         @unique
+    answerType  FormAnswerType
+    options     Json?
+    placeholder String?
+
+    block FormBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+}
+
+model FormBlockTaskSection {
+    id      String @id @default(cuid())
+    blockId String @unique
+
+    block        FormBlock     @relation(fields: [blockId], references: [id], onDelete: Cascade)
+    catalogItems CatalogItem[]
+}
+
+model FormBlockEquipment {
+    id                   String  @id @default(cuid())
+    blockId              String  @unique
+    requiresSerialNumber Boolean @default(true)
+    requiresPurchasePrice Boolean @default(false)
+    defaultType          String?
+
+    block FormBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+}
+
+model FormResponse {
+    id            String   @id @default(cuid())
+    requestId     String
+    blockId       String
+    respondedById String
+    respondedAt   DateTime @default(now())
+    value         Json
+
+    request     Request     @relation("requestFormResponses", fields: [requestId], references: [id], onDelete: Cascade)
+    block       FormBlock   @relation(fields: [blockId], references: [id], onDelete: Cascade)
+    respondedBy UserAccount @relation("respondedFormResponses", fields: [respondedById], references: [id])
+
+    @@unique([requestId, blockId])
+    @@index([requestId])
+}
+
+model RequestActivityLog {
+    id        String   @id @default(cuid())
+    requestId String
+    userId    String
+    userRole  String
+    action    String
+    blockId   String?
+    metadata  Json?
+    createdAt DateTime @default(now())
+
+    request Request     @relation("requestActivityLogs", fields: [requestId], references: [id], onDelete: Cascade)
+    user    UserAccount @relation("performedActivityLogs", fields: [userId], references: [id])
+    block   FormBlock?  @relation(fields: [blockId], references: [id])
+
+    @@index([requestId, createdAt])
+    @@index([requestId])
+}

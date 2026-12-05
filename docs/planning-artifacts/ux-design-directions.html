@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>provisionflow — Design Directions</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+* { box-sizing: border-box; }
+body { background:#020617; font-family:Inter,system-ui,sans-serif; color:#f8fafc; margin:0; }
+.dir-section { display:none; height:calc(100vh - 56px); overflow:hidden; }
+.dir-section.active { display:flex; }
+.view-panel { display:none; flex:1; overflow:auto; }
+.view-panel.active { display:flex; flex-direction:column; }
+.dir-tab { padding:8px 14px; font-size:12px; font-weight:500; color:#64748b; border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap; }
+.dir-tab.active { color:#f8fafc; border-bottom-color:#3b82f6; }
+.vtab { padding:3px 10px; font-size:11px; border-radius:4px; cursor:pointer; color:#64748b; }
+.vtab.active { background:#1e293b; color:#f8fafc; }
+.badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:9999px; font-size:11px; font-weight:500; }
+.ip { background:rgba(59,130,246,.15); color:#60a5fa; }
+.pend { background:rgba(100,116,139,.2); color:#94a3b8; }
+.done { background:rgba(16,185,129,.15); color:#34d399; }
+.blk { background:rgba(245,158,11,.15); color:#fbbf24; }
+.urg { background:rgba(239,68,68,.15); color:#f87171; }
+.chk { width:15px;height:15px;border:1.5px solid #475569;border-radius:3px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px; }
+.chk.on { background:#10b981;border-color:#10b981;color:white; }
+.pbar { height:4px;background:#1e293b;border-radius:2px;overflow:hidden; }
+.pfill { height:100%;background:#3b82f6;border-radius:2px;transition:width .3s; }
+.sidebar { width:220px;background:#0f172a;border-right:1px solid #1e293b;flex-shrink:0;padding:12px 0;display:flex;flex-direction:column;gap:2px; }
+.sitem { padding:6px 16px;font-size:13px;display:flex;align-items:center;gap:8px;border-radius:4px;margin:0 8px;cursor:pointer;color:#94a3b8; }
+.sitem.active { background:#1e3a5f;color:#60a5fa; }
+.slabel { padding:4px 16px;font-size:10px;font-weight:600;color:#475569;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px; }
+.trow { display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #0f172a; }
+.tlabel { font-size:13px;font-weight:500; }
+.tmeta { font-size:11px;color:#64748b;margin-top:2px; }
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-thumb { background:#334155;border-radius:3px; }
+#c-sidebar{width:48px;background:#0f172a;border-right:1px solid #1e293b;display:flex;flex-direction:column;align-items:flex-start;padding:10px 0;gap:2px;flex-shrink:0;transition:width .2s ease;overflow:hidden;}
+#c-sidebar:hover{width:162px;}
+.c-navitem{display:flex;align-items:center;gap:10px;padding:0 9px;height:32px;border-radius:6px;cursor:pointer;white-space:nowrap;margin:2px 6px;width:calc(100% - 12px);}
+.c-navlabel{font-size:12px;font-weight:500;opacity:0;transition:opacity .1s;pointer-events:none;}
+#c-sidebar:hover .c-navlabel{opacity:1;}
+</style>
+</head><body>
+
+<!-- TOP BAR -->
+<div style="background:#0f172a;border-bottom:1px solid #1e293b;height:56px;display:flex;align-items:center;padding:0 16px;gap:12px;position:sticky;top:0;z-index:50;">
+  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+    <div style="width:22px;height:22px;background:#3b82f6;border-radius:5px;"></div>
+    <span style="font-size:14px;font-weight:600;">provisionflow</span>
+    <span style="font-size:10px;background:#1e293b;padding:2px 6px;border-radius:3px;color:#64748b;">Design Directions</span>
+  </div>
+  <div style="display:flex;border-bottom:0;margin-left:8px;">
+    <div class="dir-tab" onclick="showDir(1)">D1 · Compact Command</div>
+    <div class="dir-tab" onclick="showDir(2)">D2 · Linear Clean</div>
+    <div class="dir-tab" onclick="showDir(3)">D3 · Split Workspace</div>
+    <div class="dir-tab" onclick="showDir(4)">D4 · Dashboard First</div>
+    <div class="dir-tab active" onclick="showDir(5)">✓ Chosen Direction</div>
+  </div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+    <div style="width:26px;height:26px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#60a5fa;">A</div>
+    <div><div style="font-size:12px;font-weight:500;">Alex Martel</div><div style="font-size:10px;color:#64748b;">IT Technician</div></div>
+  </div>
+</div>
+
+<!-- ── D1 COMPACT COMMAND ───────────────────────────────────────── -->
+<div id="dir1" class="dir-section">
+  <div class="sidebar">
+    <div class="slabel">Requests</div>
+    <div class="sitem active">⊞ All Requests <span style="margin-left:auto;background:#3b82f6;color:white;font-size:10px;padding:1px 6px;border-radius:9999px;">4</span></div>
+    <div class="sitem">👤 My Requests</div>
+    <div class="sitem">⚠ Overdue <span style="margin-left:auto;background:rgba(239,68,68,.15);color:#f87171;font-size:10px;padding:1px 6px;border-radius:9999px;">1</span></div>
+    <div style="margin:10px 0;border-top:1px solid #1e293b;"></div>
+    <div class="slabel">Inventory</div>
+    <div class="sitem">💻 Workstations</div>
+    <div class="sitem">📦 Peripherals</div>
+    <div style="margin-top:auto;border-top:1px solid #1e293b;padding-top:10px;"><div class="sitem">⚙ Settings</div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:8px 20px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;background:#020617;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:14px;font-weight:600;">All Requests</span>
+        <div style="display:flex;gap:3px;">
+          <div class="vtab active" onclick="sv('d1','list',this)">List</div>
+          <div class="vtab" onclick="sv('d1','detail',this)">Marie Tremblay →</div>
+        </div>
+      </div>
+      <button style="background:#3b82f6;color:white;padding:5px 14px;border-radius:5px;font-size:12px;font-weight:500;border:none;cursor:pointer;">+ New Request</button>
+    </div>
+    <!-- LIST -->
+    <div id="d1-list" class="view-panel active">
+      <div style="padding:7px 20px;display:flex;gap:8px;border-bottom:1px solid #0f172a;">
+        <input placeholder="Search..." style="background:#0f172a;border:1px solid #1e293b;border-radius:4px;padding:5px 10px;font-size:12px;color:#f8fafc;width:200px;outline:none;">
+        <select style="background:#0f172a;border:1px solid #1e293b;border-radius:4px;padding:5px 10px;font-size:12px;color:#64748b;outline:none;"><option>All status</option></select>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="border-bottom:1px solid #1e293b;">
+          <th style="padding:8px 20px;text-align:left;font-size:10px;font-weight:500;color:#475569;width:36px;"></th>
+          <th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:#475569;">EMPLOYEE</th>
+          <th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:#475569;">TYPE</th>
+          <th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:#475569;">STATUS</th>
+          <th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:#475569;">PROGRESS</th>
+          <th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:#475569;">ASSIGNED</th>
+          <th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:#475569;">DATE</th>
+        </tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #0f172a;cursor:pointer;" onclick="sv('d1','detail',null)" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+            <td style="padding:10px 20px;"><div class="chk on">✓</div></td>
+            <td style="padding:10px 12px;"><div style="font-weight:500;">Marie Tremblay</div><div style="font-size:10px;color:#64748b;">Génie civil · Site 07</div></td>
+            <td style="padding:10px 12px;color:#94a3b8;">Onboarding</td>
+            <td style="padding:10px 12px;"><span class="badge ip">In Progress</span></td>
+            <td style="padding:10px 12px;"><div style="display:flex;align-items:center;gap:6px;"><div class="pbar" style="width:90px;"><div class="pfill" style="width:43%;"></div></div><span style="font-size:10px;color:#64748b;">3/7</span></div></td>
+            <td style="padding:10px 12px;color:#94a3b8;">Alex Martel</td>
+            <td style="padding:10px 12px;color:#64748b;">Mar 10</td>
+          </tr>
+          <tr style="border-bottom:1px solid #0f172a;cursor:pointer;" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+            <td style="padding:10px 20px;"><div class="chk"></div></td>
+            <td style="padding:10px 12px;"><div style="font-weight:500;">Jean-Claude Bergeron</div><div style="font-size:10px;color:#64748b;">Finance · Site 01</div></td>
+            <td style="padding:10px 12px;color:#94a3b8;">Onboarding</td>
+            <td style="padding:10px 12px;"><span class="badge blk">Questionnaire</span></td>
+            <td style="padding:10px 12px;"><div style="display:flex;align-items:center;gap:6px;"><div class="pbar" style="width:90px;"><div class="pfill" style="width:0%;"></div></div><span style="font-size:10px;color:#64748b;">0/7</span></div></td>
+            <td style="padding:10px 12px;color:#475569;">— unassigned</td>
+            <td style="padding:10px 12px;color:#64748b;">Mar 14</td>
+          </tr>
+          <tr style="border-bottom:1px solid #0f172a;cursor:pointer;" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+            <td style="padding:10px 20px;"><div class="chk on">✓</div></td>
+            <td style="padding:10px 12px;"><div style="font-weight:500;color:#64748b;">Patrick Simard</div><div style="font-size:10px;color:#475569;">IT · Site 01</div></td>
+            <td style="padding:10px 12px;color:#64748b;">Offboarding</td>
+            <td style="padding:10px 12px;"><span class="badge done">Complete</span></td>
+            <td style="padding:10px 12px;"><div style="display:flex;align-items:center;gap:6px;"><div class="pbar" style="width:90px;"><div class="pfill" style="width:100%;background:#10b981;"></div></div><span style="font-size:10px;color:#64748b;">5/5</span></div></td>
+            <td style="padding:10px 12px;color:#94a3b8;">Kevin Tremblay</td>
+            <td style="padding:10px 12px;color:#64748b;">Mar 07</td>
+          </tr>
+          <tr style="cursor:pointer;background:rgba(239,68,68,.03);" onmouseenter="this.style.background='rgba(239,68,68,.07)'" onmouseleave="this.style.background='rgba(239,68,68,.03)'">
+            <td style="padding:10px 20px;"><div class="chk"></div></td>
+            <td style="padding:10px 12px;"><div style="font-weight:500;">Sophie Côté</div><div style="font-size:10px;color:#64748b;">RH · Site 01</div></td>
+            <td style="padding:10px 12px;color:#94a3b8;">Onboarding</td>
+            <td style="padding:10px 12px;"><span class="badge urg">⚠ Overdue</span></td>
+            <td style="padding:10px 12px;"><div style="display:flex;align-items:center;gap:6px;"><div class="pbar" style="width:90px;"><div class="pfill" style="width:28%;background:#ef4444;"></div></div><span style="font-size:10px;color:#64748b;">2/7</span></div></td>
+            <td style="padding:10px 12px;color:#94a3b8;">Alex Martel</td>
+            <td style="padding:10px 12px;color:#ef4444;">Mar 05 ⚠</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- DETAIL -->
+    <div id="d1-detail" class="view-panel">
+      <div style="padding:14px 22px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:14px;">
+        <div style="width:38px;height:38px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#60a5fa;">MT</div>
+        <div><div style="font-size:17px;font-weight:600;">Marie Tremblay</div><div style="font-size:11px;color:#64748b;">Onboarding · Génie civil · Site 07 · Mar 10, 2026</div></div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+          <span class="badge ip">In Progress</span>
+          <div style="display:flex;align-items:center;gap:6px;background:#0f172a;padding:6px 10px;border-radius:5px;">
+            <div class="pbar" style="width:80px;"><div class="pfill" id="d1p" style="width:43%;"></div></div>
+            <span id="d1c" style="font-size:11px;color:#64748b;">3 / 7 tasks</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden;">
+        <div style="flex:1;padding:14px 22px;overflow-y:auto;">
+          <div style="font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Tasks</div>
+          <div class="trow" id="t1"><div class="chk on" onclick="tog('t1')">✓</div><div style="flex:1;"><div class="tlabel" style="color:#64748b;text-decoration:line-through;">Create Active Directory account</div><div class="tmeta">m.tremblay · corp.internal · Done Mar 08</div></div><div style="font-size:10px;color:#475569;">Done</div></div>
+          <div class="trow" id="t2"><div class="chk on" onclick="tog('t2')">✓</div><div style="flex:1;"><div class="tlabel" style="color:#64748b;text-decoration:line-through;">Configure Microsoft 365 email</div><div class="tmeta">m.tremblay@corp.com · Done Mar 08</div></div><div style="font-size:10px;color:#475569;">Done</div></div>
+          <div class="trow" id="t3"><div class="chk on" onclick="tog('t3')">✓</div><div style="flex:1;"><div class="tlabel" style="color:#64748b;text-decoration:line-through;">Assign workstation</div><div class="tmeta">PC-00142 · Dell Latitude 5540 · Bureau 214 · Done Mar 09</div></div><div style="font-size:10px;color:#475569;">Done</div></div>
+          <div class="trow" id="t4"><div class="chk" onclick="tog('t4')"></div><div style="flex:1;"><div class="tlabel">Install required software</div><div class="tmeta">AutoCAD 2025 · Adobe Creative Cloud · Microsoft Project</div></div></div>
+          <div class="trow" id="t5"><div class="chk" onclick="tog('t5')"></div><div style="flex:1;"><div class="tlabel">Configure VPN access</div><div class="tmeta">Cisco AnyConnect · Group: Génie-Full</div></div></div>
+          <div class="trow" id="t6"><div class="chk" onclick="tog('t6')"></div><div style="flex:1;"><div class="tlabel">Set up printer access</div><div class="tmeta">Printer PRN-07-B · Site 07, Floor 2</div></div></div>
+          <div class="trow" style="border-bottom:none;" id="t7"><div class="chk" onclick="tog('t7')"></div><div style="flex:1;"><div class="tlabel">Badge access — Building A</div><div class="tmeta">Standard access · Awaiting HR confirmation</div></div></div>
+          <div style="margin-top:18px;">
+            <button id="d1btn" disabled style="background:#1e293b;color:#475569;padding:7px 18px;border-radius:5px;font-size:12px;font-weight:500;border:1px solid #334155;cursor:not-allowed;">Close Request</button>
+            <span id="d1hint" style="font-size:11px;color:#475569;margin-left:8px;">Complete all tasks to enable</span>
+          </div>
+        </div>
+        <div style="width:260px;border-left:1px solid #1e293b;padding:14px;background:#0f172a;overflow-y:auto;flex-shrink:0;font-size:12px;">
+          <div style="font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:12px;">Context</div>
+          <div style="margin-bottom:12px;"><div style="font-size:10px;color:#475569;margin-bottom:3px;">DEPARTMENT</div><div>Génie civil</div></div>
+          <div style="margin-bottom:12px;"><div style="font-size:10px;color:#475569;margin-bottom:3px;">MANAGER</div><div>François Beaumont</div></div>
+          <div style="margin-bottom:12px;"><div style="font-size:10px;color:#475569;margin-bottom:3px;">SITE</div><div>Site 07 — Québec City</div></div>
+          <div style="margin-bottom:12px;"><div style="font-size:10px;color:#475569;margin-bottom:3px;">WORKSTATION</div><div style="font-family:monospace;color:#60a5fa;">PC-00142</div><div style="font-size:10px;color:#64748b;">Dell Latitude 5540 · Bureau 214</div></div>
+          <div style="margin-bottom:12px;"><div style="font-size:10px;color:#475569;margin-bottom:3px;">CREATED BY</div><div>Julie Martin (RH)</div><div style="font-size:10px;color:#64748b;">Mar 07 at 14:32</div></div>
+          <div style="border-top:1px solid #1e293b;padding-top:10px;"><div style="font-size:10px;color:#475569;margin-bottom:8px;">ACTIVITY</div>
+            <div style="font-size:11px;color:#64748b;margin-bottom:5px;">Mar 09 · Alex assigned PC-00142</div>
+            <div style="font-size:11px;color:#64748b;margin-bottom:5px;">Mar 08 · Alex completed email setup</div>
+            <div style="font-size:11px;color:#64748b;">Mar 08 · Alex created AD account</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── D2 LINEAR CLEAN ────────────────────────────────────────── -->
+<div id="dir2" class="dir-section">
+  <div style="width:190px;background:#0f172a;border-right:1px solid #1e293b;padding:12px 0;display:flex;flex-direction:column;gap:1px;">
+    <div style="padding:8px 14px;font-size:13px;display:flex;align-items:center;gap:9px;border-radius:6px;margin:0 8px;background:#1e3a5f;color:#60a5fa;cursor:pointer;font-weight:500;">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Requests
+    </div>
+    <div style="padding:8px 14px;font-size:13px;display:flex;align-items:center;gap:9px;border-radius:6px;margin:0 8px;color:#64748b;cursor:pointer;">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Inventory
+    </div>
+    <div style="margin-top:auto;border-top:1px solid #1e293b;padding-top:10px;"><div style="padding:8px 14px;font-size:13px;display:flex;align-items:center;gap:9px;color:#64748b;cursor:pointer;">⚙ Settings</div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:10px 26px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:15px;font-weight:600;">Requests</span>
+        <div style="display:flex;gap:3px;"><div class="vtab active" onclick="sv('d2','list',this)">List</div><div class="vtab" onclick="sv('d2','detail',this)">Marie Tremblay →</div></div>
+      </div>
+      <button style="background:#3b82f6;color:white;padding:6px 16px;border-radius:6px;font-size:13px;font-weight:500;border:none;cursor:pointer;">New Request</button>
+    </div>
+    <div id="d2-list" class="view-panel active" style="padding:18px 26px;gap:6px;">
+      <div onclick="sv('d2','detail',null)" style="display:flex;align-items:center;padding:13px 16px;background:#0f172a;border-radius:8px;cursor:pointer;gap:12px;border:1px solid #1e293b;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+        <div style="width:36px;height:36px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#60a5fa;flex-shrink:0;">MT</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:500;">Marie Tremblay</div><div style="font-size:12px;color:#64748b;margin-top:1px;">Onboarding · Génie civil · Site 07</div></div>
+        <div style="text-align:right;margin-right:8px;"><div style="font-size:11px;color:#64748b;">3 of 7</div><div class="pbar" style="width:80px;margin-top:4px;"><div class="pfill" style="width:43%;"></div></div></div>
+        <span class="badge ip">In Progress</span>
+        <div style="font-size:11px;color:#475569;width:50px;text-align:right;">Mar 10</div>
+      </div>
+      <div style="display:flex;align-items:center;padding:13px 16px;background:#0f172a;border-radius:8px;cursor:pointer;gap:12px;border:1px solid #1e293b;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+        <div style="width:36px;height:36px;background:#1e293b;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#475569;flex-shrink:0;">JB</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:500;">Jean-Claude Bergeron</div><div style="font-size:12px;color:#64748b;margin-top:1px;">Onboarding · Finance · Site 01</div></div>
+        <div style="text-align:right;margin-right:8px;"><div style="font-size:11px;color:#64748b;">0 of 7</div><div class="pbar" style="width:80px;margin-top:4px;"><div class="pfill" style="width:0%;"></div></div></div>
+        <span class="badge blk">Questionnaire</span>
+        <div style="font-size:11px;color:#475569;width:50px;text-align:right;">Mar 14</div>
+      </div>
+      <div style="display:flex;align-items:center;padding:13px 16px;background:#0f172a;border-radius:8px;cursor:pointer;gap:12px;border:1px solid #1e293b;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+        <div style="width:36px;height:36px;background:#052e16;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#34d399;flex-shrink:0;">PS</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:500;color:#64748b;">Patrick Simard</div><div style="font-size:12px;color:#475569;margin-top:1px;">Offboarding · IT · Site 01</div></div>
+        <div style="text-align:right;margin-right:8px;"><div style="font-size:11px;color:#64748b;">5 of 5</div><div class="pbar" style="width:80px;margin-top:4px;"><div class="pfill" style="width:100%;background:#10b981;"></div></div></div>
+        <span class="badge done">Complete</span>
+        <div style="font-size:11px;color:#475569;width:50px;text-align:right;">Mar 07</div>
+      </div>
+      <div style="display:flex;align-items:center;padding:13px 16px;border-radius:8px;cursor:pointer;gap:12px;border:1px solid rgba(239,68,68,.25);background:rgba(239,68,68,.04);" onmouseenter="this.style.borderColor='rgba(239,68,68,.5)'" onmouseleave="this.style.borderColor='rgba(239,68,68,.25)'">
+        <div style="width:36px;height:36px;background:#450a0a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#f87171;flex-shrink:0;">SC</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:500;">Sophie Côté</div><div style="font-size:12px;color:#64748b;margin-top:1px;">Onboarding · RH · Site 01</div></div>
+        <div style="text-align:right;margin-right:8px;"><div style="font-size:11px;color:#64748b;">2 of 7</div><div class="pbar" style="width:80px;margin-top:4px;"><div class="pfill" style="width:28%;background:#ef4444;"></div></div></div>
+        <span class="badge urg">⚠ Overdue</span>
+        <div style="font-size:11px;color:#ef4444;width:50px;text-align:right;">Mar 05</div>
+      </div>
+    </div>
+    <div id="d2-detail" class="view-panel" style="padding:26px;max-width:700px;">
+      <div style="font-size:11px;color:#64748b;margin-bottom:10px;">← Requests / Onboarding</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div style="width:46px;height:46px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#60a5fa;">MT</div>
+        <div><h2 style="font-size:21px;font-weight:600;margin:0;">Marie Tremblay</h2><div style="font-size:12px;color:#64748b;margin-top:3px;">Génie civil · Site 07 · Start Mar 10 · Alex Martel</div></div>
+        <span class="badge ip" style="margin-left:auto;padding:4px 12px;font-size:12px;">In Progress</span>
+      </div>
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;">
+        <div class="pbar" style="flex:1;height:6px;"><div class="pfill" style="width:43%;height:6px;"></div></div>
+        <span style="font-size:13px;">3 <span style="color:#64748b;font-weight:400;">of 7 tasks complete</span></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;"><div class="chk on" style="margin-top:1px;">✓</div><div><div style="font-size:14px;color:#475569;text-decoration:line-through;">Create Active Directory account</div><div style="font-size:11px;color:#334155;margin-top:2px;">m.tremblay · corp.internal · Done Mar 08</div></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;"><div class="chk on" style="margin-top:1px;">✓</div><div><div style="font-size:14px;color:#475569;text-decoration:line-through;">Configure Microsoft 365 email</div><div style="font-size:11px;color:#334155;margin-top:2px;">m.tremblay@corp.com · Done Mar 08</div></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;"><div class="chk on" style="margin-top:1px;">✓</div><div><div style="font-size:14px;color:#475569;text-decoration:line-through;">Assign workstation</div><div style="font-size:11px;color:#334155;margin-top:2px;">PC-00142 · Dell Latitude 5540 · Bureau 214 · Done Mar 09</div></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk" style="margin-top:1px;"></div><div style="flex:1;"><div style="font-size:14px;font-weight:500;">Install required software</div><div style="font-size:11px;color:#64748b;margin-top:2px;">AutoCAD 2025 · Adobe Creative Cloud · Microsoft Project</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk" style="margin-top:1px;"></div><div style="flex:1;"><div style="font-size:14px;font-weight:500;">Configure VPN access</div><div style="font-size:11px;color:#64748b;margin-top:2px;">Cisco AnyConnect · Group: Génie-Full</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk" style="margin-top:1px;"></div><div style="flex:1;"><div style="font-size:14px;font-weight:500;">Set up printer access</div><div style="font-size:11px;color:#64748b;margin-top:2px;">PRN-07-B · Site 07, Floor 2</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:6px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk" style="margin-top:1px;"></div><div style="flex:1;"><div style="font-size:14px;font-weight:500;">Badge access — Building A</div><div style="font-size:11px;color:#64748b;margin-top:2px;">Standard employee · Awaiting HR</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+      </div>
+      <div style="margin-top:18px;"><button style="background:#1e293b;color:#475569;padding:8px 20px;border-radius:6px;font-size:13px;font-weight:500;border:1px solid #334155;cursor:not-allowed;">Close Request</button><span style="font-size:12px;color:#475569;margin-left:10px;">Complete all tasks to enable</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── D3 SPLIT WORKSPACE ─────────────────────────────────────── -->
+<div id="dir3" class="dir-section">
+  <div style="width:44px;background:#0f172a;border-right:1px solid #1e293b;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;flex-shrink:0;">
+    <div style="width:28px;height:28px;background:#1e3a5f;border-radius:5px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;cursor:pointer;" title="Requests">
+      <svg width="14" height="14" fill="none" stroke="#60a5fa" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+    </div>
+    <div style="width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;" title="Inventory">
+      <svg width="14" height="14" fill="none" stroke="#475569" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    </div>
+    <div style="margin-top:auto;width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;" title="Settings">
+      <svg width="14" height="14" fill="none" stroke="#475569" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>
+    </div>
+  </div>
+  <div style="width:320px;border-right:1px solid #1e293b;display:flex;flex-direction:column;flex-shrink:0;">
+    <div style="padding:9px 12px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:13px;font-weight:600;">Requests</span>
+      <button style="background:#3b82f6;color:white;padding:4px 10px;border-radius:4px;font-size:11px;font-weight:500;border:none;cursor:pointer;">+ New</button>
+    </div>
+    <input placeholder="Search..." style="margin:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:4px;padding:5px 10px;font-size:11px;color:#f8fafc;outline:none;">
+    <div style="overflow-y:auto;flex:1;">
+      <div style="padding:10px 12px;background:#1e3a5f;border-left:2px solid #3b82f6;cursor:pointer;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;">Marie Tremblay</div><span class="badge ip" style="font-size:10px;">In Progress</span></div>
+        <div style="font-size:11px;color:#64748b;">Onboarding · Génie civil · Mar 10</div>
+        <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:43%;"></div></div><span style="font-size:10px;color:#64748b;">3/7</span></div>
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid #0f172a;cursor:pointer;border-left:2px solid transparent;" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;">Jean-Claude Bergeron</div><span class="badge blk" style="font-size:10px;">Questionnaire</span></div>
+        <div style="font-size:11px;color:#64748b;">Onboarding · Finance · Mar 14</div>
+        <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:0%;"></div></div><span style="font-size:10px;color:#64748b;">0/7</span></div>
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid #0f172a;cursor:pointer;border-left:2px solid transparent;" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;color:#64748b;">Patrick Simard</div><span class="badge done" style="font-size:10px;">Complete</span></div>
+        <div style="font-size:11px;color:#475569;">Offboarding · IT · Mar 07</div>
+        <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:100%;background:#10b981;"></div></div><span style="font-size:10px;color:#64748b;">5/5</span></div>
+      </div>
+      <div style="padding:10px 12px;cursor:pointer;background:rgba(239,68,68,.04);border-left:2px solid rgba(239,68,68,.5);" onmouseenter="this.style.background='rgba(239,68,68,.08)'" onmouseleave="this.style.background='rgba(239,68,68,.04)'">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;">Sophie Côté</div><span class="badge urg" style="font-size:10px;">⚠ Overdue</span></div>
+        <div style="font-size:11px;color:#64748b;">Onboarding · RH · <span style="color:#ef4444;">Mar 05</span></div>
+        <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:28%;background:#ef4444;"></div></div><span style="font-size:10px;color:#64748b;">2/7</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:12px 18px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:12px;">
+      <div style="width:34px;height:34px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#60a5fa;flex-shrink:0;">MT</div>
+      <div><div style="font-size:15px;font-weight:600;">Marie Tremblay</div><div style="font-size:11px;color:#64748b;">Onboarding · Génie civil · Site 07 · Mar 10</div></div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px;"><span class="badge ip">In Progress</span><span style="font-size:11px;color:#64748b;">3/7 tasks</span></div>
+    </div>
+    <div style="display:flex;flex:1;overflow:hidden;">
+      <div style="flex:1;padding:14px 18px;overflow-y:auto;">
+        <div style="font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Tasks</div>
+        <div style="font-size:12px;color:#475569;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;"><div class="chk on" style="width:13px;height:13px;">✓</div><span style="text-decoration:line-through;">Create Active Directory account</span><span style="margin-left:auto;font-size:10px;color:#334155;">Done</span></div>
+        <div style="font-size:12px;color:#475569;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;"><div class="chk on" style="width:13px;height:13px;">✓</div><span style="text-decoration:line-through;">Configure Microsoft 365 email</span><span style="margin-left:auto;font-size:10px;color:#334155;">Done</span></div>
+        <div style="font-size:12px;color:#475569;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;"><div class="chk on" style="width:13px;height:13px;">✓</div><span style="text-decoration:line-through;">Assign workstation (PC-00142)</span><span style="margin-left:auto;font-size:10px;color:#334155;">Done</span></div>
+        <div style="font-size:13px;color:#f8fafc;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Install required software</div><div style="font-size:10px;color:#64748b;">AutoCAD · Adobe CC · MS Project</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+        <div style="font-size:13px;color:#f8fafc;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Configure VPN access</div><div style="font-size:10px;color:#64748b;">Cisco AnyConnect · Génie-Full</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+        <div style="font-size:13px;color:#f8fafc;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Set up printer access</div><div style="font-size:10px;color:#64748b;">PRN-07-B · Site 07 Floor 2</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+        <div style="font-size:13px;color:#f8fafc;padding:8px 0;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Badge access — Building A</div><div style="font-size:10px;color:#64748b;">Standard access · Awaiting HR</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+        <div style="margin-top:14px;"><button style="background:#1e293b;color:#475569;padding:6px 14px;border-radius:5px;font-size:12px;border:1px solid #334155;cursor:not-allowed;">Close Request</button></div>
+      </div>
+      <div style="width:180px;border-left:1px solid #1e293b;padding:12px;background:#0f172a;font-size:11px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:10px;">Context</div>
+        <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Department</div><div>Génie civil</div></div>
+        <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Manager</div><div>F. Beaumont</div></div>
+        <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Site</div><div>Site 07 — QC</div></div>
+        <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Workstation</div><div style="font-family:monospace;color:#60a5fa;">PC-00142</div></div>
+        <div><div style="color:#475569;margin-bottom:2px;">Created by</div><div>Julie (RH)</div><div style="color:#64748b;font-size:10px;">Mar 07 at 14:32</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── D4 DASHBOARD FIRST ─────────────────────────────────────── -->
+<div id="dir4" class="dir-section">
+  <div class="sidebar">
+    <div class="slabel">Navigation</div>
+    <div class="sitem active">⬛ Dashboard</div>
+    <div class="sitem">📋 All Requests <span style="margin-left:auto;background:rgba(59,130,246,.15);color:#60a5fa;font-size:10px;padding:1px 6px;border-radius:9999px;">4</span></div>
+    <div class="sitem">💻 Inventory</div>
+    <div style="margin-top:auto;border-top:1px solid #1e293b;padding-top:10px;"><div class="sitem">⚙ Settings</div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:8px 22px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:14px;font-weight:600;">Dashboard</span>
+        <div style="display:flex;gap:3px;"><div class="vtab active" onclick="sv('d4','dashboard',this)">Overview</div><div class="vtab" onclick="sv('d4','detail',this)">Marie Tremblay →</div></div>
+      </div>
+      <button style="background:#3b82f6;color:white;padding:5px 14px;border-radius:5px;font-size:12px;font-weight:500;border:none;cursor:pointer;">+ New Request</button>
+    </div>
+    <div id="d4-dashboard" class="view-panel active" style="padding:18px 22px;gap:14px;overflow-y:auto;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;">Open Requests</div><div style="font-size:26px;font-weight:700;">6</div><div style="font-size:11px;color:#64748b;margin-top:3px;">3 assigned to me</div></div>
+        <div style="background:rgba(239,68,68,.04);border:1px solid rgba(239,68,68,.25);border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;">Overdue</div><div style="font-size:26px;font-weight:700;color:#f87171;">1</div><div style="font-size:11px;color:#ef4444;margin-top:3px;">↑ Action needed</div></div>
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;">Assets Available</div><div style="font-size:26px;font-weight:700;">42</div><div style="font-size:11px;color:#64748b;margin-top:3px;">of 250 total</div></div>
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;">Done This Month</div><div style="font-size:26px;font-weight:700;color:#34d399;">8</div><div style="font-size:11px;color:#64748b;margin-top:3px;">avg 2.3 days</div></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;">My Active Requests</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div onclick="sv('d4','detail',null)" style="display:flex;align-items:center;padding:11px 14px;background:#0f172a;border-radius:7px;cursor:pointer;gap:11px;border:1px solid #1e293b;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+            <div style="width:30px;height:30px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#60a5fa;flex-shrink:0;">MT</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:500;">Marie Tremblay <span style="font-size:11px;color:#64748b;font-weight:400;">· Onboarding</span></div><div style="font-size:11px;color:#64748b;margin-top:1px;">Génie civil · Site 07 · Mar 10</div></div>
+            <div style="text-align:right;"><div class="pbar" style="width:80px;margin-bottom:3px;"><div class="pfill" style="width:43%;"></div></div><div style="font-size:10px;color:#64748b;">3/7</div></div>
+            <span class="badge ip">In Progress</span>
+          </div>
+          <div style="display:flex;align-items:center;padding:11px 14px;background:rgba(239,68,68,.04);border-radius:7px;cursor:pointer;gap:11px;border:1px solid rgba(239,68,68,.2);" onmouseenter="this.style.borderColor='rgba(239,68,68,.4)'" onmouseleave="this.style.borderColor='rgba(239,68,68,.2)'">
+            <div style="width:30px;height:30px;background:#450a0a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#f87171;flex-shrink:0;">SC</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:500;">Sophie Côté <span style="font-size:11px;color:#64748b;font-weight:400;">· Onboarding</span></div><div style="font-size:11px;color:#64748b;margin-top:1px;">RH · Site 01 · <span style="color:#ef4444;">Due Mar 05 — overdue</span></div></div>
+            <div style="text-align:right;"><div class="pbar" style="width:80px;margin-bottom:3px;"><div class="pfill" style="width:28%;background:#ef4444;"></div></div><div style="font-size:10px;color:#64748b;">2/7</div></div>
+            <span class="badge urg">⚠ Overdue</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Recent Activity</div>
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;overflow:hidden;">
+          <div style="padding:9px 14px;border-bottom:1px solid #0f172a;display:flex;gap:10px;font-size:12px;"><span style="color:#475569;width:88px;flex-shrink:0;">Today 14:32</span><span>Alex assigned <span style="color:#60a5fa;">PC-00142</span> to Marie Tremblay</span></div>
+          <div style="padding:9px 14px;border-bottom:1px solid #0f172a;display:flex;gap:10px;font-size:12px;"><span style="color:#475569;width:88px;flex-shrink:0;">Today 11:15</span><span>Julie (RH) created onboarding for Jean-Claude Bergeron</span></div>
+          <div style="padding:9px 14px;display:flex;gap:10px;font-size:12px;"><span style="color:#475569;width:88px;flex-shrink:0;">Mar 08 16:00</span><span>Kevin closed offboarding for Patrick Simard</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="d4-detail" class="view-panel" style="padding:22px;max-width:700px;">
+      <div style="font-size:11px;color:#64748b;margin-bottom:10px;">← Dashboard / Requests</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+        <div style="width:42px;height:42px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#60a5fa;">MT</div>
+        <div><h2 style="font-size:20px;font-weight:600;margin:0;">Marie Tremblay</h2><div style="font-size:12px;color:#64748b;margin-top:2px;">Onboarding · Génie civil · Site 07 · Mar 10, 2026</div></div>
+        <span class="badge ip" style="margin-left:auto;">In Progress — 3/7</span>
+      </div>
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:9px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;"><div class="pbar" style="flex:1;height:5px;"><div class="pfill" style="width:43%;height:5px;"></div></div><span style="font-size:12px;color:#64748b;">3 of 7 tasks complete</span></div>
+      <div style="display:flex;flex-direction:column;gap:1px;">
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;"><div class="chk on">✓</div><div><div style="font-size:13px;color:#475569;text-decoration:line-through;">Create Active Directory account</div><div style="font-size:11px;color:#334155;">m.tremblay · Done Mar 08</div></div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;"><div class="chk on">✓</div><div><div style="font-size:13px;color:#475569;text-decoration:line-through;">Configure Microsoft 365 email</div><div style="font-size:11px;color:#334155;">m.tremblay@corp.com · Done Mar 08</div></div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;"><div class="chk on">✓</div><div><div style="font-size:13px;color:#475569;text-decoration:line-through;">Assign workstation</div><div style="font-size:11px;color:#334155;">PC-00142 · Dell Latitude 5540 · Done Mar 09</div></div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk"></div><div style="flex:1;"><div style="font-size:13px;">Install required software</div><div style="font-size:11px;color:#64748b;">AutoCAD 2025 · Adobe CC · MS Project</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk"></div><div style="flex:1;"><div style="font-size:13px;">Configure VPN access</div><div style="font-size:11px;color:#64748b;">Cisco AnyConnect · Génie-Full</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk"></div><div style="flex:1;"><div style="font-size:13px;">Set up printer access</div><div style="font-size:11px;color:#64748b;">PRN-07-B · Site 07, Floor 2</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:5px;border:1px solid #1e293b;background:#0f172a;cursor:pointer;" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'"><div class="chk"></div><div style="flex:1;"><div style="font-size:13px;">Badge access — Building A</div><div style="font-size:11px;color:#64748b;">Standard employee · Awaiting HR</div></div><div style="font-size:11px;color:#475569;">Mark complete</div></div>
+      </div>
+      <div style="margin-top:14px;"><button style="background:#1e293b;color:#475569;padding:7px 18px;border-radius:5px;font-size:12px;font-weight:500;border:1px solid #334155;cursor:not-allowed;">Close Request</button><span style="font-size:11px;color:#475569;margin-left:8px;">Complete all tasks to enable</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showDir(n){
+  document.querySelectorAll('.dir-section').forEach((d,i)=>d.classList.toggle('active',i===n-1));
+  document.querySelectorAll('.dir-tab').forEach((t,i)=>t.classList.toggle('active',i===n-1));
+}
+function sv(dir,view,tab){
+  const map={d1:{list:'d1-list',detail:'d1-detail'},d2:{list:'d2-list',detail:'d2-detail'},d4:{dashboard:'d4-dashboard',detail:'d4-detail'}};
+  const panels=map[dir];
+  Object.entries(panels).forEach(([k,id])=>{
+    const el=document.getElementById(id);
+    if(el) el.classList.toggle('active',k===view);
+  });
+  const dirEl=document.getElementById('dir'+dir.replace('d',''));
+  if(dirEl && tab){
+    dirEl.querySelectorAll('.vtab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+  } else if(dirEl){
+    const tabs=dirEl.querySelectorAll('.vtab');
+    const idx=Object.keys(panels).indexOf(view);
+    tabs.forEach((t,i)=>t.classList.toggle('active',i===idx));
+  }
+}
+const ts={t1:true,t2:true,t3:true,t4:false,t5:false,t6:false,t7:false};
+function tog(id){
+  ts[id]=!ts[id];
+  const row=document.getElementById(id);
+  const c=row.querySelector('.chk');
+  const l=row.querySelector('.tlabel');
+  c.classList.toggle('on',ts[id]);
+  c.textContent=ts[id]?'✓':'';
+  if(l){l.style.textDecoration=ts[id]?'line-through':'';l.style.color=ts[id]?'#64748b':'';}
+  const done=Object.values(ts).filter(Boolean).length;
+  const pct=Math.round(done/7*100);
+  const p=document.getElementById('d1p');
+  const cnt=document.getElementById('d1c');
+  const btn=document.getElementById('d1btn');
+  const hint=document.getElementById('d1hint');
+  if(p) p.style.width=pct+'%';
+  if(cnt) cnt.textContent=done+' / 7 tasks';
+  if(done===7&&btn){btn.style.background='#3b82f6';btn.style.color='white';btn.style.borderColor='#3b82f6';btn.style.cursor='pointer';btn.disabled=false;if(hint)hint.style.display='none';}
+}
+function cpage(p){
+  const dash=document.getElementById('c-dash');
+  const req=document.getElementById('c-req');
+  const ci_d=document.getElementById('ci-dash');
+  const ci_r=document.getElementById('ci-req');
+  if(p==='dash'){
+    dash.style.display='flex';req.style.display='none';
+    ci_d.style.background='#1e3a5f';ci_d.querySelector('svg').setAttribute('stroke','#60a5fa');
+    if(ci_d.querySelector('.c-navlabel'))ci_d.querySelector('.c-navlabel').style.color='#60a5fa';
+    ci_r.style.background='';ci_r.querySelector('svg').setAttribute('stroke','#475569');
+    if(ci_r.querySelector('.c-navlabel'))ci_r.querySelector('.c-navlabel').style.color='#94a3b8';
+  } else {
+    dash.style.display='none';req.style.display='flex';
+    ci_r.style.background='#1e3a5f';ci_r.querySelector('svg').setAttribute('stroke','#60a5fa');
+    if(ci_r.querySelector('.c-navlabel'))ci_r.querySelector('.c-navlabel').style.color='#60a5fa';
+    ci_d.style.background='';ci_d.querySelector('svg').setAttribute('stroke','#475569');
+    if(ci_d.querySelector('.c-navlabel'))ci_d.querySelector('.c-navlabel').style.color='#94a3b8';
+  }
+}
+function toggleFilters(e){
+  e.stopPropagation();
+  const p=document.getElementById('filter-panel');
+  p.style.display=p.style.display==='flex'?'none':'flex';
+}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#filter-btn')&&!e.target.closest('#filter-panel')){
+    const p=document.getElementById('filter-panel');
+    if(p)p.style.display='none';
+  }
+});
+</script>
+
+<!-- ── CHOSEN DIRECTION: D3+D4 HYBRID ──────────────────────────── -->
+<div id="dir5" class="dir-section active">
+  <!-- Icon sidebar (hover to expand) -->
+  <div id="c-sidebar">
+    <div style="display:flex;align-items:center;padding:9px 9px 7px;margin-bottom:2px;">
+      <div style="width:26px;height:26px;background:#1e3a5f;border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="12" height="12" fill="none" stroke="#60a5fa" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/></svg>
+      </div>
+    </div>
+    <div id="ci-dash" class="c-navitem" title="Dashboard" onclick="cpage('dash')" style="background:#1e3a5f;">
+      <svg width="14" height="14" fill="none" stroke="#60a5fa" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="c-navlabel" style="color:#60a5fa;">Dashboard</span>
+    </div>
+    <div id="ci-req" class="c-navitem" title="Requêtes" onclick="cpage('req')">
+      <svg width="14" height="14" fill="none" stroke="#475569" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+      <span class="c-navlabel" style="color:#94a3b8;">Requêtes</span>
+    </div>
+    <div class="c-navitem" title="Inventaire">
+      <svg width="14" height="14" fill="none" stroke="#334155" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span class="c-navlabel" style="color:#475569;">Inventaire</span>
+    </div>
+    <div style="margin-top:auto;">
+      <div class="c-navitem" title="Paramètres">
+        <svg width="14" height="14" fill="none" stroke="#334155" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>
+        <span class="c-navlabel" style="color:#475569;">Paramètres</span>
+      </div>
+    </div>
+  </div>
+  <!-- Main -->
+  <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+    <!-- DASHBOARD PAGE -->
+    <div id="c-dash" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="padding:8px 20px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:14px;font-weight:600;">Dashboard</span>
+        <button style="background:#3b82f6;color:white;padding:5px 14px;border-radius:5px;font-size:12px;font-weight:500;border:none;cursor:pointer;">+ New Request</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px;">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Open Requests</div><div style="font-size:26px;font-weight:700;">6</div><div style="font-size:11px;color:#64748b;margin-top:3px;">3 assigned to me</div></div>
+          <div style="background:#1a0505;border:2px solid #dc2626;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#fca5a5;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">⚠ Overdue</div><div style="font-size:26px;font-weight:700;color:#ef4444;">1</div><div style="font-size:11px;color:#dc2626;font-weight:600;margin-top:3px;">↑ Action required</div></div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Assets Available</div><div style="font-size:26px;font-weight:700;">42</div><div style="font-size:11px;color:#64748b;margin-top:3px;">of 250 total</div></div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;padding:14px;"><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Done This Month</div><div style="font-size:26px;font-weight:700;color:#34d399;">8</div><div style="font-size:11px;color:#64748b;margin-top:3px;">avg 2.3 days</div></div>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px;">My Active Requests</div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <div style="display:flex;align-items:center;padding:11px 14px;border-radius:7px;gap:11px;border:2px solid #dc2626;background:#1a0505;cursor:pointer;" onclick="cpage('req')">
+              <div style="width:30px;height:30px;background:#450a0a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#f87171;flex-shrink:0;">SC</div>
+              <div style="flex:1;"><div style="font-size:13px;font-weight:500;color:#fca5a5;">Sophie Côté <span style="font-size:11px;color:#64748b;font-weight:400;">· Onboarding</span></div><div style="font-size:11px;color:#64748b;margin-top:1px;">RH · Site 01 · <span style="color:#ef4444;font-weight:600;">⚠ Mar 05 — 4 days overdue</span></div></div>
+              <div style="text-align:right;"><div class="pbar" style="width:80px;margin-bottom:3px;"><div class="pfill" style="width:28%;background:#ef4444;"></div></div><div style="font-size:10px;color:#64748b;">2/7</div></div>
+              <span style="background:#ef4444;color:white;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;">⚠ Overdue</span>
+            </div>
+            <div style="display:flex;align-items:center;padding:11px 14px;background:#0f172a;border-radius:7px;cursor:pointer;gap:11px;border:1px solid #1e293b;" onclick="cpage('req')" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+              <div style="width:30px;height:30px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#60a5fa;flex-shrink:0;">MT</div>
+              <div style="flex:1;"><div style="font-size:13px;font-weight:500;">Marie Tremblay <span style="font-size:11px;color:#64748b;font-weight:400;">· Onboarding</span></div><div style="font-size:11px;color:#64748b;margin-top:1px;">Génie civil · Site 07 · Mar 10</div></div>
+              <div style="text-align:right;"><div class="pbar" style="width:80px;margin-bottom:3px;"><div class="pfill" style="width:43%;"></div></div><div style="font-size:10px;color:#64748b;">3/7</div></div>
+              <span class="badge ip">In Progress</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Recent Activity</div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:7px;overflow:hidden;">
+            <div style="padding:9px 14px;border-bottom:1px solid #0f172a;display:flex;gap:10px;font-size:12px;"><span style="color:#475569;width:88px;flex-shrink:0;">Today 14:32</span><span>Alex assigned <span style="color:#60a5fa;">PC-00142</span> to Marie Tremblay</span></div>
+            <div style="padding:9px 14px;border-bottom:1px solid #0f172a;display:flex;gap:10px;font-size:12px;"><span style="color:#475569;width:88px;flex-shrink:0;">Today 11:15</span><span>Julie (RH) created onboarding for Jean-Claude Bergeron</span></div>
+            <div style="padding:9px 14px;display:flex;gap:10px;font-size:12px;"><span style="color:#475569;width:88px;flex-shrink:0;">Mar 08 16:00</span><span>Kevin closed offboarding for Patrick Simard</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- REQUESTS SPLIT PAGE -->
+    <div id="c-req" style="flex:1;display:none;flex-direction:row;overflow:hidden;">
+      <div style="width:330px;border-right:1px solid #1e293b;display:flex;flex-direction:column;flex-shrink:0;">
+        <div style="padding:9px 12px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:13px;font-weight:600;">Requests</span>
+          <button style="background:#3b82f6;color:white;padding:4px 10px;border-radius:4px;font-size:11px;font-weight:500;border:none;cursor:pointer;">+ New</button>
+        </div>
+        <div style="padding:7px 10px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:6px;">
+          <input placeholder="&#128269;  Rechercher..." style="background:#0f172a;border:1px solid #1e293b;border-radius:4px;padding:5px 10px;font-size:11px;color:#f8fafc;outline:none;flex:1;min-width:0;">
+          <div style="position:relative;flex-shrink:0;">
+            <button id="filter-btn" onclick="toggleFilters(event)" style="display:flex;align-items:center;gap:5px;background:#0f172a;border:1px solid #1e293b;border-radius:4px;padding:5px 9px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;">
+              <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+              Filtres
+            </button>
+            <div id="filter-panel" style="display:none;position:absolute;top:calc(100% + 4px);right:0;z-index:40;background:#0f172a;border:1px solid #334155;border-radius:7px;padding:12px;min-width:210px;flex-direction:column;gap:7px;box-shadow:0 8px 28px rgba(0,0,0,.65);">
+              <div style="font-size:10px;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Filtres</div>
+              <select style="width:100%;background:#1e293b;border:1px solid #334155;border-radius:4px;padding:5px 8px;font-size:12px;color:#f8fafc;outline:none;"><option value="">Département</option><option>Génie civil</option><option>Finance</option><option>RH</option><option>IT</option></select>
+              <select style="width:100%;background:#1e293b;border:1px solid #334155;border-radius:4px;padding:5px 8px;font-size:12px;color:#f8fafc;outline:none;"><option value="">Technicien</option><option>Alex Martel</option><option>Kevin Tremblay</option><option>Non assigné</option></select>
+              <select style="width:100%;background:#1e293b;border:1px solid #334155;border-radius:4px;padding:5px 8px;font-size:12px;color:#f8fafc;outline:none;"><option value="">Date</option><option>Cette semaine</option><option>Ce mois-ci</option><option>En retard</option></select>
+              <select style="width:100%;background:#1e293b;border:1px solid #334155;border-radius:4px;padding:5px 8px;font-size:12px;color:#f8fafc;outline:none;"><option value="">Statut</option><option>In Progress</option><option>Questionnaire</option><option>Complete</option><option>Overdue</option></select>
+              <button onclick="document.getElementById('filter-panel').style.display='none'" style="margin-top:2px;background:#3b82f6;color:white;border:none;border-radius:4px;padding:6px 0;font-size:12px;font-weight:500;cursor:pointer;width:100%;">Appliquer</button>
+            </div>
+          </div>
+        </div>
+        <div style="overflow-y:auto;flex:1;">
+          <div style="padding:10px 12px;background:#1a0505;border-left:3px solid #dc2626;cursor:pointer;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:600;color:#fca5a5;">Sophie Côté</div><span style="background:#ef4444;color:white;padding:1px 7px;border-radius:9999px;font-size:10px;font-weight:600;">⚠ Overdue</span></div>
+            <div style="font-size:11px;color:#64748b;">Onboarding · RH · <span style="color:#ef4444;font-weight:600;">Mar 05 — 4 days late</span></div>
+            <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:28%;background:#ef4444;"></div></div><span style="font-size:10px;color:#64748b;">2/7</span></div>
+          </div>
+          <div style="padding:10px 12px;background:#1e3a5f;border-left:2px solid #3b82f6;cursor:pointer;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;">Marie Tremblay</div><span class="badge ip" style="font-size:10px;">In Progress</span></div>
+            <div style="font-size:11px;color:#64748b;">Onboarding · Génie civil · Mar 10</div>
+            <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:43%;"></div></div><span style="font-size:10px;color:#64748b;">3/7</span></div>
+          </div>
+          <div style="padding:10px 12px;border-bottom:1px solid #0f172a;cursor:pointer;border-left:2px solid transparent;" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;">Jean-Claude Bergeron</div><span class="badge blk" style="font-size:10px;">Questionnaire</span></div>
+            <div style="font-size:11px;color:#64748b;">Onboarding · Finance · Mar 14</div>
+            <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:0%;"></div></div><span style="font-size:10px;color:#64748b;">0/7</span></div>
+          </div>
+          <div style="padding:10px 12px;cursor:pointer;border-left:2px solid transparent;opacity:.55;" onmouseenter="this.style.background='#0f172a'" onmouseleave="this.style.background=''">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;"><div style="font-size:13px;font-weight:500;color:#64748b;">Patrick Simard</div><span class="badge done" style="font-size:10px;">Complete</span></div>
+            <div style="font-size:11px;color:#475569;">Offboarding · IT · Mar 07</div>
+            <div style="margin-top:5px;display:flex;align-items:center;gap:5px;"><div class="pbar" style="flex:1;"><div class="pfill" style="width:100%;background:#10b981;"></div></div><span style="font-size:10px;color:#64748b;">5/5</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="padding:12px 18px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:12px;">
+          <div style="width:34px;height:34px;background:#1e3a5f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#60a5fa;flex-shrink:0;">MT</div>
+          <div><div style="font-size:15px;font-weight:600;">Marie Tremblay</div><div style="font-size:11px;color:#64748b;">Onboarding · Génie civil · Site 07 · Mar 10</div></div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:8px;"><span class="badge ip">In Progress</span><span style="font-size:11px;color:#64748b;">3/7 tasks</span></div>
+        </div>
+        <div style="display:flex;flex:1;overflow:hidden;">
+          <div style="flex:1;padding:14px 18px;overflow-y:auto;">
+            <div style="font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Tasks</div>
+            <div style="font-size:12px;color:#475569;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;"><div class="chk on" style="width:13px;height:13px;">✓</div><div style="flex:1;"><div style="text-decoration:line-through;">Create Active Directory account</div><div style="font-size:10px;color:#334155;">m.tremblay · Done Mar 08</div></div><span style="font-size:10px;color:#334155;">Done</span></div>
+            <div style="font-size:12px;color:#475569;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;"><div class="chk on" style="width:13px;height:13px;">✓</div><div style="flex:1;"><div style="text-decoration:line-through;">Configure Microsoft 365 email</div><div style="font-size:10px;color:#334155;">m.tremblay@corp.com · Done Mar 08</div></div><span style="font-size:10px;color:#334155;">Done</span></div>
+            <div style="font-size:12px;color:#475569;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;"><div class="chk on" style="width:13px;height:13px;">✓</div><div style="flex:1;"><div style="text-decoration:line-through;">Assign workstation (PC-00142)</div><div style="font-size:10px;color:#334155;">Dell Latitude 5540 · Bureau 214 · Done Mar 09</div></div><span style="font-size:10px;color:#334155;">Done</span></div>
+            <div style="font-size:13px;color:#f8fafc;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Install required software</div><div style="font-size:10px;color:#64748b;">AutoCAD · Adobe CC · MS Project</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+            <div style="font-size:13px;color:#f8fafc;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Configure VPN access</div><div style="font-size:10px;color:#64748b;">Cisco AnyConnect · Génie-Full</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+            <div style="font-size:13px;color:#f8fafc;padding:8px 0;border-bottom:1px solid #0f172a;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Set up printer access</div><div style="font-size:10px;color:#64748b;">PRN-07-B · Site 07 Floor 2</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+            <div style="font-size:13px;color:#f8fafc;padding:8px 0;display:flex;gap:8px;align-items:center;cursor:pointer;" onmouseenter="this.style.background='#0f172a40'" onmouseleave="this.style.background=''"><div class="chk" style="width:13px;height:13px;"></div><div style="flex:1;"><div>Badge access — Building A</div><div style="font-size:10px;color:#64748b;">Standard access · Awaiting HR</div></div><span style="font-size:10px;color:#3b82f6;">Mark done →</span></div>
+            <div style="margin-top:14px;"><button style="background:#1e293b;color:#475569;padding:6px 14px;border-radius:5px;font-size:12px;border:1px solid #334155;cursor:not-allowed;">Close Request</button></div>
+          </div>
+          <div style="width:185px;border-left:1px solid #1e293b;padding:12px;background:#0f172a;font-size:11px;flex-shrink:0;overflow-y:auto;">
+            <div style="font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:10px;">Context</div>
+            <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Department</div><div>Génie civil</div></div>
+            <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Manager</div><div>F. Beaumont</div></div>
+            <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Site</div><div>Site 07 — QC</div></div>
+            <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Workstation</div><div style="font-family:monospace;color:#60a5fa;">PC-00142</div></div>
+            <div style="margin-bottom:9px;"><div style="color:#475569;margin-bottom:2px;">Assigned to</div><div>Alex Martel</div></div>
+            <div><div style="color:#475569;margin-bottom:2px;">Created by</div><div>Julie (RH)</div><div style="color:#64748b;font-size:10px;">Mar 07 at 14:32</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
