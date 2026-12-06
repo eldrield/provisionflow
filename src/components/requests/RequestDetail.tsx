@@ -174,6 +174,11 @@ export function RequestDetail({ requestId }: RequestDetailProps) {
               Clôturer la demande
             </Button>
           </InlineConfirm>
+          {!allTasksComplete && totalCount > 0 && (
+            <p className="mt-2 text-xs text-slate-400">
+              Encore {incompleteTaskCount} tâche{incompleteTaskCount > 1 ? "s" : ""} à compléter avant de pouvoir clôturer la demande.
+            </p>
+          )}
         </div>
       )}
 
