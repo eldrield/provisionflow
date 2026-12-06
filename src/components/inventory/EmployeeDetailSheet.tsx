@@ -320,7 +320,7 @@ export function EmployeeDetailSheet({
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={request.status} />
-                      <Link href={`/requests/${request.id}`}>
+                      <Link href={`/requests?id=${request.id}`}>
                         <Button variant="ghost" size="sm">
                           Voir
                         </Button>
